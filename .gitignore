@@ -1,0 +1,14 @@
+# built
+test340
+demo340
+play340
+picture.pgm
+lisp/libdis340.so
+compare/compare340
+compare/original.c
+compare/chargen.inc
+
+# films, the lists made from them and stills of them: other people's work
+film/
+*.png
+!first-picture.png
