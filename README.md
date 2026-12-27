@@ -18,6 +18,9 @@ source. What differs is how a machine reaches it:
 
 Changes in behaviour are marked `J18:` in `dis340.c`.
 
+Everything else here is under the MIT licence in `LICENSE`, the same as
+the J18's.
+
 The picture is drawn by aap's [p7sim](https://github.com/aap/p7sim),
 which is a program of its own; `p7link.c` speaks its stream.
 
