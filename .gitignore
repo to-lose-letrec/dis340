@@ -6,8 +6,12 @@ boingi340
 boingtab.h
 boing18.img
 boing18.sym
-boingi.s
 boing18.s
+boing18sum.s
+boingi18c.s
+boingiall.s
+sumall.*
+sumhand.*
 play340
 picture.pgm
 lisp/libdis340.so

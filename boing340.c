@@ -220,15 +220,14 @@ static int dark(double u, double v, double spin)
 /*
  * Steps of one dot to the right, lit or not.  A lit word carries three,
  * since the 340 leaves the fourth step of a lit word dark; an unlit one
- * carries four.
+ * carries four.  The odd steps go in the first word.
  */
 static void steps(int n, int lit, int last)
 {
-    int per = lit ? 3 : 4, k, m;
+    int per = lit ? 3 : 4, k, m = (n - 1) % per + 1;
     unsigned long w;
 
-    while (n > 0) {
-        m = n < per ? n : per;
+    for (; n > 0; m = per) {
         w = lit ? LIGHT : 0;
         for (k = 0; k < m; k++)
             w |= 010UL << (12 - 4 * k);         /* x + 1 */
@@ -438,6 +437,8 @@ static void tables(void)
         b = r;
     }
     printf("/* boingtab.h - made by \"boing340 -T\"; do not edit. */\n\n");
+    printf("/* The tables are private unless the builder says otherwise. */\n"
+           "#ifndef BOING_TABLE\n#define BOING_TABLE static\n#endif\n\n");
     printf("#define WALL_L %d\n#define WALL_R %d\n", WALL_L, WALL_R);
     printf("#define WALL_B %d\n#define WALL_T %d\n", WALL_B, WALL_T);
     printf("#define CELL %d\n#define COLS %d\n#define ROWS %d\n", CELL, COLS, ROWS);
@@ -460,7 +461,7 @@ static void tables(void)
 
     printf("/* For each row of the ball's dots, bottom to top: the dots either\n"
            "   side of the middle one, or -1 for a row with none. */\n");
-    printf("static const short boing_half[%d] = {", 2 * rows + 1);
+    printf("BOING_TABLE const short boing_half[%d] = {", 2 * rows + 1);
     for (row = -rows; row <= rows; row++) {
         v = (double)row * PITCH / RADIUS;
         half = sqrt(1 - v * v) * RADIUS / PITCH;
@@ -478,7 +479,7 @@ static void tables(void)
            "   2048ths of a square, from 8192 at the middle, and a square more\n"
            "   where its band of latitude is an odd one.  Add the turn, and\n"
            "   bit 11 says whether the dot is dark. */\n");
-    printf("static const unsigned short boing_fill[] = {");
+    printf("BOING_TABLE const unsigned short boing_fill[] = {");
     for (row = -rows; row <= rows; row++) {
         v = (double)row * PITCH / RADIUS;
         half = sqrt(1 - v * v) * RADIUS / PITCH;
@@ -494,10 +495,35 @@ static void tables(void)
     }
     printf("\n};\n\n");
 
+    printf("/* A stretch of n dots of a row, as increment words: the first,\n"
+           "   which has the steps left over from threes if lit and fours if\n"
+           "   dark, and minus the number of full words after it. */\n");
+    for (p = 0; p < 2; p++) {
+        int per = p ? 4 : 3;
+        unsigned long full = p ? 0104210UL : 0304200UL;
+
+        printf("#define %s_FULL 0%06lo\n", p ? "DARK" : "LIT", full);
+        printf("BOING_TABLE const boing_word boing_%s_first[%d] = {\n    0,",
+               p ? "dark" : "lit", 2 * rows + 2);
+        for (i = 1; i <= 2 * rows + 1; i++) {
+            unsigned long w = p ? 0 : LIGHT;
+
+            for (d = 0; d <= (i - 1) % per; d++)
+                w |= 010UL << (12 - 4 * d);
+            printf("%s0%06lo,", i % 8 == 0 ? "\n    " : " ", w);
+        }
+        printf("\n};\n");
+        printf("BOING_TABLE const short boing_%s_more[%d] = {\n    0,",
+               p ? "dark" : "lit", 2 * rows + 2);
+        for (i = 1; i <= 2 * rows + 1; i++)
+            printf("%s%d,", i % 16 == 0 ? "\n    " : " ", -((i - 1) / per));
+        printf("\n};\n\n");
+    }
+
     printf("/* Half the stretch of a grid line that is cut, for each distance\n"
            "   of the line from the ball's centre: rounded down, and up. */\n");
     for (p = 0; p < 2; p++) {
-        printf("static const unsigned char boing_chord_%s[REACH] = {",
+        printf("BOING_TABLE const unsigned char boing_chord_%s[REACH] = {",
                p ? "up" : "down");
         for (d = 0; d < reach; d++) {
             s = reach * reach - d * d;
@@ -531,9 +557,9 @@ static void tables(void)
            "   for a centre that puts that point on an even or odd dot: index\n"
            "   2 for x odd, plus 1 for y odd. */\n");
     printf("#define RIM %lu\n", longest);
-    printf("static const unsigned short boing_rim_n[4] = { %lu, %lu, %lu, %lu };\n",
+    printf("BOING_TABLE const unsigned short boing_rim_n[4] = { %lu, %lu, %lu, %lu };\n",
            len[0], len[1], len[2], len[3]);
-    printf("static const boing_word boing_rim[4][RIM] = {");
+    printf("BOING_TABLE const boing_word boing_rim[4][RIM] = {");
     for (p = 0; p < 4; p++) {
         printf("\n  {");
         for (k = 0; k < len[p]; k++)
@@ -544,7 +570,7 @@ static void tables(void)
 
     printf("/* The floor: the line forward from the foot of each upright ... */\n");
     printf("#define FAN 4\n");
-    printf("static const boing_word boing_fan[COLS + 1][FAN] = {\n");
+    printf("BOING_TABLE const boing_word boing_fan[COLS + 1][FAN] = {\n");
     for (i = 0; i <= COLS; i++) {
         x = WALL_L + i * CELL;
         at = LIST;
@@ -565,7 +591,7 @@ static void tables(void)
     }
     printf("/* ... and the lines across it. */\n");
     printf("#define ACROSS %lu\n", at - LIST);
-    printf("static const boing_word boing_across[ACROSS] = {");
+    printf("BOING_TABLE const boing_word boing_across[ACROSS] = {");
     for (k = LIST; k < at; k++)
         printf("%s0%06lo,", (k - LIST) % 8 == 0 ? "\n    " : " ", memory[k]);
     printf("\n};\n");

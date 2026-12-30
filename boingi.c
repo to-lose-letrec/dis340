@@ -11,6 +11,19 @@
  */
 
 #include "boingi.h"
+
+/*
+ * With BOING_BY_HAND everything below but boingi() itself is
+ * boingi18.s's, for the J18, and what that shares with this file has
+ * names the assembler can see.
+ */
+#ifdef BOING_BY_HAND
+#define BOING_TABLE
+#define SHARED
+#else
+#define SHARED static
+#endif
+
 #include "boingtab.h"
 
 #define W(x)      ((boing_word)(x))
@@ -27,8 +40,14 @@
 #define ESCAPE    W(0400000UL)  /* vector or increment word: back to parameter mode */
 #define LIGHT     W(0200000UL)
 
-static boing_word *at, *end;
+SHARED boing_word *at, *end;
 
+#ifdef BOING_BY_HAND
+void word(boing_word w);
+void grid(int x0, int y0);
+void ball(int x0, int y0, int spin);
+void rim(int x0, int y0);
+#else
 static void word(boing_word w)
 {
     if (at < end)
@@ -111,17 +130,12 @@ static void grid(int x0, int y0)
 }
 
 /*
- * Steps of one dot to the right, lit or not, as increment words.  A lit
- * word carries three, since the 340 leaves the fourth step of a lit word
- * dark; an unlit one carries four.  Indexed by the steps in the word.
- */
-static const boing_word lit_steps[4] = { 0, 0300000, 0304000, 0304200 };
-static const boing_word dark_steps[5] = { 0, 0100000, 0104000, 0104200, 0104210 };
-
-/*
  * The ball's dots, turned by spin: 2048 is one square, 4096 comes round.
  * Each row is a point at its first lit dot and then increments, in
  * stretches that are all lit or all not, as far as its last lit dot.
+ * A lit word carries three steps, since the 340 leaves the fourth step
+ * of a lit word dark, and an unlit one four; a stretch's first word has
+ * the odd ones.
  *
  * This is where the time goes, so a row is read once, and its words are
  * stored without a call; a row is left out if there may not be room.
@@ -130,7 +144,7 @@ static void ball(int x0, int y0, int spin)
 {
     const unsigned short *dot = boing_fill, *stop;
     boing_word *kept, *first;
-    int row, h, x, lit, now, run;
+    int row, h, x, lit, now, run, k;
 
     for (row = -HALF; row <= HALF; row++) {
         h = boing_half[row + HALF];
@@ -159,16 +173,14 @@ static void ball(int x0, int y0, int spin)
                 continue;
             }
             if (lit > 0) {
-                for (; run >= 3; run -= 3)
-                    *at++ = lit_steps[3];
-                if (run > 0)
-                    *at++ = lit_steps[run];
+                *at++ = boing_lit_first[run];
+                for (k = boing_lit_more[run]; k < 0; k++)
+                    *at++ = W(LIT_FULL);
                 kept = at;
             } else if (lit == 0 && now > 0) {
-                for (; run >= 4; run -= 4)
-                    *at++ = dark_steps[4];
-                if (run > 0)
-                    *at++ = dark_steps[run];
+                *at++ = boing_dark_first[run];
+                for (k = boing_dark_more[run]; k < 0; k++)
+                    *at++ = W(DARK_FULL);
             }
             if (now < 0)
                 break;
@@ -198,6 +210,7 @@ static void rim(int x0, int y0)
     while (n-- > 0)
         *at++ = *from++;
 }
+#endif
 
 int boingi(boing_word *list, int room, long ms)
 {

@@ -41,21 +41,43 @@ boing-compare: boingi340
 	./boingi340 -c
 
 # The ball on the J18 itself: boing18.c and boingi.c through pcc's J18
-# back end and the J18's assembler.  Run it with
-# "$(J18)/bin/j18 --display boing18.img", which finds boing18.sym beside
-# the image for the entry point, and then p7sim as above.
+# back end and the J18's assembler, with boingi18.s, written by hand, in
+# place of the four functions of boingi.c where the time goes.  Run it
+# with "$(J18)/bin/j18 --display boing18.img", which finds boing18.sym
+# beside the image for the entry point, and then p7sim as above.
+#
+# "make boing18-check" builds a list at some hundreds of moments on the
+# J18, with boingi.c whole and with boingi18.s, and compares the sums.
 PCC = ../pcc
 J18 = ../j18
 PCCBIN = $(PCC)/build-j18/cc
 PCCOPT = -xtemps -xdeljumps -xinline -xdce -xssa
+PCC18 = sh -c '$(PCCBIN)/cpp/j18-unknown-none-cpp "-DBOING_WORD=unsigned int" $$2 -I. $$0 > $$1.i && \
+	$(PCCBIN)/ccom/j18-unknown-none-ccom -xuchar $(PCCOPT) < $$1.i > $$1 && rm -f $$1.i'
+AS18 = $(J18)/bin/j18as -q
 
-boing18.img: boing18.c boingi.c boingi.h boingtab.h
-	for f in boingi boing18; do \
-		$(PCCBIN)/cpp/j18-unknown-none-cpp '-DBOING_WORD=unsigned int' -I. $$f.c > $$f.i && \
-		$(PCCBIN)/ccom/j18-unknown-none-ccom -xuchar $(PCCOPT) < $$f.i > $$f.s || exit 1; \
-	done
-	$(J18)/bin/j18as -q -o boing18.img -s boing18.sym $(PCC)/arch/j18/crt0.s boingi.s boing18.s
-	rm -f boingi.i boing18.i
+boingi18c.s: boingi.c boingi.h boingtab.h
+	$(PCC18) boingi.c $@ -DBOING_BY_HAND
+
+boingiall.s: boingi.c boingi.h boingtab.h
+	$(PCC18) boingi.c $@
+
+boing18.s: boing18.c boingi.h
+	$(PCC18) boing18.c $@
+
+boing18sum.s: boing18sum.c boingi.h
+	$(PCC18) boing18sum.c $@
+
+boing18.img: boing18.s boingi18c.s boingi18.s
+	$(AS18) -o $@ -s boing18.sym $(PCC)/arch/j18/crt0.s boingi18c.s boingi18.s boing18.s
+
+boing18-check: boing18sum.s boingiall.s boingi18c.s boingi18.s
+	$(AS18) -o sumall.img -s sumall.sym $(PCC)/arch/j18/crt0.s boingiall.s boing18sum.s
+	$(AS18) -o sumhand.img -s sumhand.sym $(PCC)/arch/j18/crt0.s boingi18c.s boingi18.s boing18sum.s
+	$(J18)/bin/j18 sumall.img | grep -e halted -e '^R0' > sumall.out; cat sumall.out
+	$(J18)/bin/j18 sumhand.img | grep -e halted -e '^R0' > sumhand.out; cat sumhand.out
+	grep -q 'halted 0 ' sumall.out && grep '^R0' sumall.out | cut -c1-22 > sumall.r && \
+	grep '^R0' sumhand.out | cut -c1-22 | cmp -s - sumall.r && echo "the same lists" || { echo "the lists differ"; exit 1; }
 
 # A film: conv340.py makes a file of lists from a video, play340 plays it.
 # "./play340 -t file" times the lists with no viewer.
@@ -66,9 +88,9 @@ picture: demo340
 	./demo340 -o picture.pgm
 
 clean:
-	rm -f test340 demo340 boing340 boingi340 boingtab.h boing18.img boing18.sym boingi.s boing18.s play340 picture.pgm compare/compare340 compare/original.c compare/chargen.inc lisp/libdis340.so
+	rm -f test340 demo340 boing340 boingi340 boingtab.h boing18.img boing18.sym boing18.s boing18sum.s boingi18c.s boingiall.s sumall.* sumhand.* play340 picture.pgm compare/compare340 compare/original.c compare/chargen.inc lisp/libdis340.so
 
-.PHONY: test compare clean demo picture boing-compare
+.PHONY: test compare clean demo picture boing-compare boing18-check
 
 # The shared library that lisp/dis340.lisp loads
 lisp: lisp/libdis340.so

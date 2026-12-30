@@ -52,7 +52,9 @@ A list is 18-bit words in the 340's own format. `dis340.h` has the rest.
 | `conv340.py`, `play340.c` | a video as a file of lists, and a player for it |
 | `boing340.c` | `make boing340`: a checkered ball bouncing in front of a grid, after the Amiga's, its list built anew for every pass |
 | `boingi.c`, `boingi.h` | the same list built with integers alone, on tables `boing340 -T` writes; `make boing-compare` counts the dots by which the two differ |
-| `boing18.c` | `make boing18.img`: the ball on the J18 itself, compiled by pcc's J18 back end; run with `j18 --display boing18.img` |
+| `boing18.c` | `make boing18.img`: the ball on the J18 itself, its main compiled by pcc's J18 back end; run with `j18 --display boing18.img` |
+| `boingi18.s` | `boingi.c`'s grid, ball and rim by hand in J18 assembly, which is what `boing18.img` uses: a third of the instructions |
+| `boing18sum.c` | `make boing18-check`: the lists built on the J18 by `boingi.c` and by `boingi18.s`, compared |
 | `lisp/` | `make lisp`: `libdis340.so`, for callers that are not C |
 
 In `lisp/`, `shim340` is the display alone, with `dis340.lisp` over it
