@@ -50,6 +50,9 @@ A list is 18-bit words in the 340's own format. `dis340.h` has the rest.
 | `p7link.c`, `p7link.h` | dots to p7sim and its pen back; POSIX, for the sockets |
 | `demo340.c` | `make demo`: a first picture. Run `./demo340`, then `p7sim localhost` |
 | `conv340.py`, `play340.c` | a video as a file of lists, and a player for it |
+| `boing340.c` | `make boing340`: a checkered ball bouncing in front of a grid, after the Amiga's, its list built anew for every pass |
+| `boingi.c`, `boingi.h` | the same list built with integers alone, on tables `boing340 -T` writes; `make boing-compare` counts the dots by which the two differ |
+| `boing18.c` | `make boing18.img`: the ball on the J18 itself, compiled by pcc's J18 back end; run with `j18 --display boing18.img` |
 | `lisp/` | `make lisp`: `libdis340.so`, for callers that are not C |
 
 In `lisp/`, `shim340` is the display alone, with `dis340.lisp` over it
