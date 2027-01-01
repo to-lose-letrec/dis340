@@ -23,8 +23,9 @@ demo340: demo340.c p7link.c p7link.h dis340.c dis340.h chars340.h
 	$(CC) $(CFLAGS) -o demo340 demo340.c p7link.c dis340.c -lm
 
 # A checkered ball bouncing in front of a grid, after the Amiga's.  Run
-# ./boing340, then "p7sim -a 0.5 -b 0.01 localhost", a p7sim with those
-# options; "./boing340 -o file.pgm" needs no viewer.
+# ./boing340, then "p7sim -a 0.5 -b 0.01 localhost"; those options are in
+# the fork at https://github.com/to-lose-letrec/p7sim.  "./boing340 -o
+# file.pgm" needs no viewer.
 boing340: boing340.c p7link.c p7link.h dis340.c dis340.h chars340.h
 	$(CC) $(CFLAGS) -o boing340 boing340.c p7link.c dis340.c -lm
 

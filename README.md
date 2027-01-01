@@ -24,6 +24,11 @@ the J18's.
 The picture is drawn by aap's [p7sim](https://github.com/aap/p7sim),
 which is a program of its own; `p7link.c` speaks its stream.
 
+The ball wants two options aap's does not have: `-a` for the half-life
+of the afterglow and `-b` for that of a dot's flash, both in seconds.
+They are in a fork, <https://github.com/to-lose-letrec/p7sim>, which
+is otherwise aap's and behaves as his does when neither is given.
+
 ## The block
 
 Sixteen words, of which seven are used:
